@@ -150,10 +150,11 @@ def main() -> None:
         except Exception as exc:
             print(f"[warn] existing data.enc.json not decrypted: {exc}", file=sys.stderr)
 
-    # 為替取得
+    # 為替・日経平均取得
     base_fx = float(base.get("fxRate", 161.99))
     latest_fx = fetch_latest_price("JPY=X") or base_fx
-    print(f"USD/JPY: {latest_fx:.2f} (base: {base_fx:.2f})")
+    latest_nikkei = fetch_latest_price("^N225")
+    print(f"USD/JPY: {latest_fx:.2f} (base: {base_fx:.2f}) | Nikkei: {latest_nikkei}")
 
     # 連動指数のキャッシュ
     proxy_cache: dict[str, float | None] = {}
@@ -207,11 +208,15 @@ def main() -> None:
     if len(history) <= 1:
         history = [dict(p) for p in SEED_HISTORY] + history
 
+    entry = {"label": label_day, "value": total_val_i, "cost": total_cost_i}
+    if latest_nikkei is not None:
+        entry["nikkei"] = round(latest_nikkei, 2)
+
     # 同日の点があれば上書き、なければ追加
     if history and history[-1].get("label") == label_day:
-        history[-1] = {"label": label_day, "value": total_val_i, "cost": total_cost_i}
+        history[-1] = entry
     else:
-        history.append({"label": label_day, "value": total_val_i, "cost": total_cost_i})
+        history.append(entry)
 
     payload = {
         "updatedAt": now.strftime("%Y-%m-%d %H:%M JST（自動更新）"),
