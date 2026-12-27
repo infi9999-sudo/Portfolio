@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""
+毎日自動更新スクリプト（GitHub Actions 用）
+- Secrets の PORTFOLIO_BASE_JSON から保有銘柄を読む（リポジトリに生データを置かない）
+- Yahoo Finance Chart API で日本株・米国株・ドル円・連動指数を取得
+- 既存の data.enc.json があれば復号して日次/月次の履歴を追記
+- AES-GCM + PBKDF2 で暗号化して data.enc.json に保存（index.html の Web Crypto API と互換）
+"""
+
+import base64
+import datetime as dt
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
+ROOT = Path(__file__).resolve().parent.parent
+ENC_PATH = ROOT / "data.enc.json"
+ITERATIONS = 120000
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+def fetch_latest_price(symbol: str) -> float | None:
+    encoded = urllib.parse.quote(symbol, safe="")
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range=5d&interval=1d"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; PortfolioUpdater/1.0)"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        result = data["chart"]["result"][0]
+        meta = result.get("meta", {})
+        if meta.get("regularMarketPrice") is not None:
+            return float(meta["regularMarketPrice"])
+        closes = result["indicators"]["quote"][0].get("close", [])
+        valid = [c for c in closes if c is not None]
+        if valid:
+            return float(valid[-1])
+    except Exception as exc:
+        print(f"[warn] failed to fetch {symbol}: {exc}", file=sys.stderr)
+    return None
+
+
+def derive_key(password: str, salt: bytes, iterations: int = ITERATIONS) -> bytes:
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=salt,
+        iterations=iterations,
+    )
+    return kdf.derive(password.encode("utf-8"))
+
+
+def encrypt_json(payload: dict, password: str) -> dict:
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    key = derive_key(password, salt, ITERATIONS)
+    aes = AESGCM(key)
+    plaintext = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    cipher = aes.encrypt(iv, plaintext, None)
+    return {
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "iv": base64.b64encode(iv).decode("ascii"),
+        "cipher": base64.b64encode(cipher).decode("ascii"),
+        "iterations": ITERATIONS,
+    }
+
+
+def decrypt_json(enc: dict, password: str) -> dict:
+    salt = base64.b64decode(enc["salt"])
+    iv = base64.b64decode(enc["iv"])
+    cipher = base64.b64decode(enc["cipher"])
+    iterations = int(enc.get("iterations", ITERATIONS))
+    key = derive_key(password, salt, iterations)
+    aes = AESGCM(key)
+    plaintext = aes.decrypt(iv, cipher, None)
+    return json.loads(plaintext.decode("utf-8"))
+
+
+def main() -> None:
+    password = os.environ.get("PORTFOLIO_PASSWORD", "").strip()
+    base_raw = os.environ.get("PORTFOLIO_BASE_JSON", "").strip()
+
+    if not password:
+        raise RuntimeError("環境変数 PORTFOLIO_PASSWORD が未設定です。")
+
+    if base_raw:
+        base = json.loads(base_raw)
+    elif (ROOT / "portfolio_base.json").exists():
+        base = json.loads((ROOT / "portfolio_base.json").read_text(encoding="utf-8"))
+    else:
+        raise RuntimeError("PORTFOLIO_BASE_JSON も portfolio_base.json も見つかりません。")
+
+    # 既存履歴の復元（あれば引き継ぐ）
+    history = []
+    if ENC_PATH.exists():
+        try:
+            old_enc = json.loads(ENC_PATH.read_text(encoding="utf-8"))
+            old_data = decrypt_json(old_enc, password)
+            if isinstance(old_data.get("history"), list):
+                history = old_data["history"]
+        except Exception as exc:
+            print(f"[warn] existing data.enc.json not decrypted: {exc}", file=sys.stderr)
+
+    # 為替取得
+    base_fx = float(base.get("fxRate", 161.99))
+    latest_fx = fetch_latest_price("JPY=X") or base_fx
+    print(f"USD/JPY: {latest_fx:.2f} (base: {base_fx:.2f})")
+
+    # 連動指数のキャッシュ
+    proxy_cache: dict[str, float | None] = {}
+
+    holdings_out = []
+    total_val = 0.0
+    total_cost = 0.0
+
+    for item in base["holdings"]:
+        h = dict(item)
+        sym = h.get("symbol")
+        proxy = h.get("proxy")
+
+        if sym:
+            p = fetch_latest_price(sym)
+            if p is not None:
+                h["price"] = round(p, 2)
+        elif proxy:
+            psym = proxy["symbol"]
+            if psym not in proxy_cache:
+                proxy_cache[psym] = fetch_latest_price(psym)
+            p_now = proxy_cache[psym]
+            p_base = float(proxy.get("baseClose", 0))
+            if p_now is not None and p_base > 0:
+                ratio = p_now / p_base
+                if proxy.get("currency") == "USD":
+                    ratio *= latest_fx / base_fx
+                h["price"] = round(float(item["price"]) * ratio)
+
+        mult = latest_fx if h.get("currency") == "USD" else 1.0
+        val = float(h["qty"]) * float(h["price"]) * mult
+        cost = (
+            float(h["qty"]) * float(h["cost"])
+            if h.get("costCurrency") == "JPY"
+            else float(h["qty"]) * float(h["cost"]) * mult
+        )
+        total_val += val
+        total_cost += cost
+
+        # 内部用メタは公開データから外しても問題ないが、残す場合はそのまま
+        h.pop("symbol", None)
+        h.pop("proxy", None)
+        holdings_out.append(h)
+
+    now = dt.datetime.now(JST)
+    label_day = now.strftime("%Y/%m/%d")
+    total_val_i = round(total_val)
+    total_cost_i = round(total_cost)
+
+    # 同日の点があれば上書き、なければ追加
+    if history and history[-1].get("label") == label_day:
+        history[-1] = {"label": label_day, "value": total_val_i, "cost": total_cost_i}
+    else:
+        history.append({"label": label_day, "value": total_val_i, "cost": total_cost_i})
+
+    payload = {
+        "updatedAt": now.strftime("%Y-%m-%d %H:%M JST（自動更新）"),
+        "fxRate": round(latest_fx, 2),
+        "isSample": False,
+        "holdings": holdings_out,
+        "history": history[-180:],  # 直近180点まで保持
+    }
+
+    enc = encrypt_json(payload, password)
+    ENC_PATH.write_text(json.dumps(enc, indent=2), encoding="utf-8")
+    print(f"Updated data.enc.json | Total: JPY {total_val_i:,} | Cost: JPY {total_cost_i:,}")
+
+
+if __name__ == "__main__":
+    main()
