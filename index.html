@@ -570,6 +570,10 @@
               <input id="costToggle" type="checkbox" checked />
               <span>元本</span>
             </label>
+            <label style="font-size:11px;color:var(--c4);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input id="nikkeiToggle" type="checkbox" checked />
+              <span>日経平均</span>
+            </label>
             <div id="rangeSeg" class="seg">
               <button data-range="3">3M</button>
               <button data-range="6">6M</button>
@@ -670,6 +674,7 @@
       category: 'ALL',
       rangeMonths: 0,
       showCost: true,
+      showNikkei: true,
       allocGroup: 'category',
       barMode: 'amount',
       sortKey: 'weight',
@@ -844,6 +849,25 @@
       $('kpiSplit').textContent = `JPY ${jp.toFixed(0)}% / USD ${up.toFixed(0)}%`;
     }
 
+    // 日経平均株価 月末終値（公開指数・比較用ベンチマーク）
+    const NIKKEI_MONTHLY = {
+      '2024/01': 36286.71, '2024/02': 39166.19, '2024/03': 40369.44, '2024/04': 38405.66,
+      '2024/05': 38487.90, '2024/06': 39583.08, '2024/07': 39101.82, '2024/08': 38647.75,
+      '2024/09': 37919.55, '2024/10': 39081.25, '2024/11': 38208.03, '2024/12': 39894.54,
+      '2025/01': 39572.49, '2025/02': 37155.50, '2025/03': 35617.56, '2025/04': 36045.38,
+      '2025/05': 37965.10, '2025/06': 40487.39, '2025/07': 41069.82, '2025/08': 42718.47,
+      '2025/09': 44932.63, '2025/10': 52411.34, '2025/11': 50253.91, '2025/12': 50339.48,
+      '2026/01': 53322.85, '2026/02': 58850.27, '2026/03': 51063.72, '2026/04': 59284.92,
+      '2026/05': 66329.50, '2026/06': 70062.32, '2026/07': 64362.02, '2026/08': 66311.93,
+      '2026/09': 66753.72, '2026/10': 63290.11, '2026/11': 60070.75, '2026/12': 60245.04,
+    };
+
+    function getNikkeiForPoint(pt) {
+      if (pt && typeof pt.nikkei === 'number' && pt.nikkei > 0) return pt.nikkei;
+      const ym = String(pt && pt.label || '').slice(0, 7);
+      return NIKKEI_MONTHLY[ym] || null;
+    }
+
     function drawLine(d) {
       const wrap = $('lineWrap');
       const canvas = $('lineCanvas');
@@ -868,12 +892,25 @@
         return;
       }
 
-      // If filtering a single category, show ratio-scaled line or full portfolio note
+      // 日経平均を同じスタート地点に揃えてスケール換算
+      const firstNk = getNikkeiForPoint(series[0]);
+      const baseVal = Number(series[0].value) || 0;
+      const hasNikkei = state.showNikkei && firstNk && baseVal > 0;
+      const nkValues = hasNikkei
+        ? series.map((s) => {
+            const nk = getNikkeiForPoint(s);
+            return nk ? { raw: nk, scaled: baseVal * (nk / firstNk), pct: (nk / firstNk - 1) * 100 } : null;
+          })
+        : [];
+
       const pad = { top: 16, right: 14, bottom: 26, left: 56 };
       const cw = w - pad.left - pad.right;
       const ch = h - pad.top - pad.bottom;
 
       const vals = series.flatMap((s) => state.showCost ? [s.value, s.cost] : [s.value]);
+      if (hasNikkei) {
+        nkValues.forEach((n) => { if (n) vals.push(n.scaled); });
+      }
       let minV = Math.min(...vals), maxV = Math.max(...vals);
       if (minV === maxV) { minV *= 0.9; maxV *= 1.1; }
       const margin = (maxV - minV) * 0.14;
@@ -887,6 +924,7 @@
       const muted = cssVar('--muted', '#94a3b8');
       const primary = cssVar('--c1', '#38bdf8');
       const costCol = cssVar('--c3', '#fbbf24');
+      const nkCol = cssVar('--c4', '#a78bfa');
 
       ctx.strokeStyle = border;
       ctx.lineWidth = 1;
@@ -936,6 +974,23 @@
         ctx.restore();
       }
 
+      // 日経平均オーバーレイ（同じスタート地点基準）
+      if (hasNikkei) {
+        ctx.save();
+        ctx.strokeStyle = nkCol;
+        ctx.lineWidth = 1.9;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        let started = false;
+        nkValues.forEach((n, i) => {
+          if (!n) return;
+          if (!started) { ctx.moveTo(xAt(i), yAt(n.scaled)); started = true; }
+          else ctx.lineTo(xAt(i), yAt(n.scaled));
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.strokeStyle = primary;
       ctx.lineWidth = 2.5;
       ctx.lineJoin = 'round';
@@ -943,7 +998,12 @@
       series.forEach((s, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(s.value)) : ctx.lineTo(xAt(i), yAt(s.value))));
       ctx.stroke();
 
-      state.historyPts = series.map((s, i) => ({ x: xAt(i), y: yAt(s.value), ...s }));
+      state.historyPts = series.map((s, i) => ({
+        x: xAt(i),
+        y: yAt(s.value),
+        nk: nkValues[i] || null,
+        ...s
+      }));
       state.historyPts.forEach((p, idx) => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, idx === state.historyPts.length - 1 ? 4.5 : 2.8, 0, Math.PI * 2);
@@ -1158,6 +1218,7 @@
       });
 
       $('costToggle').addEventListener('change', (e) => { state.showCost = e.target.checked; drawLine(computeRows()); });
+      $('nikkeiToggle').addEventListener('change', (e) => { state.showNikkei = e.target.checked; drawLine(computeRows()); });
 
       $('rangeSeg').querySelectorAll('button').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1209,11 +1270,15 @@
         }
         const g = best.value - best.cost;
         const gCol = g >= 0 ? 'var(--success)' : 'var(--danger)';
+        const nkLine = best.nk
+          ? `<div class="tabular" style="color:var(--c4);">日経: ¥${Math.round(best.nk.raw).toLocaleString('ja-JP')} (${best.nk.pct > 0 ? '+' : ''}${best.nk.pct.toFixed(1)}%)</div>`
+          : '';
         tip.innerHTML = `
           <div><strong>${esc(best.label)}</strong></div>
           <div class="tabular">評価額: ${fmtYen(best.value)}</div>
           <div class="tabular" style="color:var(--muted);">元本: ${fmtYen(best.cost)}</div>
           <div class="tabular" style="color:${gCol};">損益: ${fmtSignedYen(g)}</div>
+          ${nkLine}
         `;
         tip.style.opacity = '1';
         const wrapW = $('lineWrap').clientWidth;
