@@ -574,6 +574,10 @@
               <input id="nikkeiToggle" type="checkbox" checked />
               <span>日経平均</span>
             </label>
+            <label style="font-size:11px;color:var(--c2);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input id="sp500Toggle" type="checkbox" checked />
+              <span>S&amp;P500(円)</span>
+            </label>
             <div id="rangeSeg" class="seg">
               <button data-range="3">3M</button>
               <button data-range="6">6M</button>
@@ -675,6 +679,7 @@
       rangeMonths: 0,
       showCost: true,
       showNikkei: true,
+      showSp500: true,
       allocGroup: 'category',
       barMode: 'amount',
       sortKey: 'weight',
@@ -862,10 +867,29 @@
       '2026/09': 66753.72, '2026/10': 63290.11, '2026/11': 60070.75, '2026/12': 60245.04,
     };
 
+    // S&P500 × USD/JPY（円建て参考ベンチマーク・公開指数）
+    const SP500_JPY_MONTHLY = {
+      '2024/01': 708531, '2024/02': 761943, '2024/03': 786681, '2024/04': 774691,
+      '2024/05': 822078, '2024/06': 862647, '2024/07': 872026, '2024/08': 801626,
+      '2024/09': 804683, '2024/10': 866937, '2024/11': 910243, '2024/12': 924478,
+      '2025/01': 935137, '2025/02': 917035, '2025/03': 847936, '2025/04': 775087,
+      '2025/05': 840898, '2025/06': 871810, '2025/07': 924389, '2025/08': 945384,
+      '2025/09': 974106, '2025/10': 1017695, '2025/11': 1045175, '2025/12': 1069073,
+      '2026/01': 1087480, '2026/02': 1067346, '2026/03': 1035863, '2026/04': 1146664,
+      '2026/05': 1198862, '2026/06': 1205447, '2026/07': 1217005, '2026/08': 1220559,
+      '2026/09': 1199226, '2026/10': 1196514, '2026/11': 1167224, '2026/12': 1203736,
+    };
+
     function getNikkeiForPoint(pt) {
       if (pt && typeof pt.nikkei === 'number' && pt.nikkei > 0) return pt.nikkei;
       const ym = String(pt && pt.label || '').slice(0, 7);
       return NIKKEI_MONTHLY[ym] || null;
+    }
+
+    function getSp500JpyForPoint(pt) {
+      if (pt && typeof pt.sp500Jpy === 'number' && pt.sp500Jpy > 0) return pt.sp500Jpy;
+      const ym = String(pt && pt.label || '').slice(0, 7);
+      return SP500_JPY_MONTHLY[ym] || null;
     }
 
     function drawLine(d) {
@@ -903,6 +927,15 @@
           })
         : [];
 
+      const firstSp = getSp500JpyForPoint(series[0]);
+      const hasSp500 = state.showSp500 && firstSp && baseVal > 0;
+      const spValues = hasSp500
+        ? series.map((s) => {
+            const sp = getSp500JpyForPoint(s);
+            return sp ? { raw: sp, scaled: baseVal * (sp / firstSp), pct: (sp / firstSp - 1) * 100 } : null;
+          })
+        : [];
+
       const pad = { top: 16, right: 14, bottom: 26, left: 56 };
       const cw = w - pad.left - pad.right;
       const ch = h - pad.top - pad.bottom;
@@ -910,6 +943,9 @@
       const vals = series.flatMap((s) => state.showCost ? [s.value, s.cost] : [s.value]);
       if (hasNikkei) {
         nkValues.forEach((n) => { if (n) vals.push(n.scaled); });
+      }
+      if (hasSp500) {
+        spValues.forEach((n) => { if (n) vals.push(n.scaled); });
       }
       let minV = Math.min(...vals), maxV = Math.max(...vals);
       if (minV === maxV) { minV *= 0.9; maxV *= 1.1; }
@@ -974,6 +1010,23 @@
         ctx.restore();
       }
 
+      // S&P500（円建て）オーバーレイ（同じスタート地点基準）
+      if (hasSp500) {
+        ctx.save();
+        ctx.strokeStyle = cssVar('--c2', '#34d399');
+        ctx.lineWidth = 1.9;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        let started = false;
+        spValues.forEach((n, i) => {
+          if (!n) return;
+          if (!started) { ctx.moveTo(xAt(i), yAt(n.scaled)); started = true; }
+          else ctx.lineTo(xAt(i), yAt(n.scaled));
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 日経平均オーバーレイ（同じスタート地点基準）
       if (hasNikkei) {
         ctx.save();
@@ -1002,6 +1055,7 @@
         x: xAt(i),
         y: yAt(s.value),
         nk: nkValues[i] || null,
+        sp: spValues[i] || null,
         ...s
       }));
       state.historyPts.forEach((p, idx) => {
@@ -1219,6 +1273,7 @@
 
       $('costToggle').addEventListener('change', (e) => { state.showCost = e.target.checked; drawLine(computeRows()); });
       $('nikkeiToggle').addEventListener('change', (e) => { state.showNikkei = e.target.checked; drawLine(computeRows()); });
+      $('sp500Toggle').addEventListener('change', (e) => { state.showSp500 = e.target.checked; drawLine(computeRows()); });
 
       $('rangeSeg').querySelectorAll('button').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1273,12 +1328,16 @@
         const nkLine = best.nk
           ? `<div class="tabular" style="color:var(--c4);">日経: ¥${Math.round(best.nk.raw).toLocaleString('ja-JP')} (${best.nk.pct > 0 ? '+' : ''}${best.nk.pct.toFixed(1)}%)</div>`
           : '';
+        const spLine = best.sp
+          ? `<div class="tabular" style="color:var(--c2);">S&amp;P500(円): ${best.sp.pct > 0 ? '+' : ''}${best.sp.pct.toFixed(1)}%</div>`
+          : '';
         tip.innerHTML = `
           <div><strong>${esc(best.label)}</strong></div>
           <div class="tabular">評価額: ${fmtYen(best.value)}</div>
           <div class="tabular" style="color:var(--muted);">元本: ${fmtYen(best.cost)}</div>
           <div class="tabular" style="color:${gCol};">損益: ${fmtSignedYen(g)}</div>
           ${nkLine}
+          ${spLine}
         `;
         tip.style.opacity = '1';
         const wrapW = $('lineWrap').clientWidth;
