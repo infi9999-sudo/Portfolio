@@ -461,6 +461,23 @@
       padding: 10px 6px;
       border-bottom: 1px solid var(--border);
     }
+    table th:first-child,
+    table td:first-child {
+      position: sticky;
+      left: -16px;
+      z-index: 2;
+      background: var(--card);
+      padding-left: 16px;
+      padding-right: 10px;
+      max-width: 165px;
+      box-shadow: inset -1px 0 0 var(--border);
+    }
+    table td:first-child strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     tr:last-child td { border-bottom: none; }
     .right { text-align: right; }
     .tag {
@@ -670,6 +687,22 @@
   <script>
     const PASS_STORE_KEY = 'pf_saved_pass_v1';
     const THEME_STORE_KEY = 'pf_theme_v1';
+    const SORT_STORE_KEY = 'pf_sort_v1';
+
+    function loadSavedSort() {
+      try {
+        const raw = localStorage.getItem(SORT_STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (['weight', 'gain', 'category'].includes(parsed.key) && ['asc', 'desc'].includes(parsed.dir)) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return { key: 'weight', dir: 'desc' };
+    }
+
+    const _initialSort = loadSavedSort();
 
     const state = {
       data: null,
@@ -682,8 +715,8 @@
       showSp500: true,
       allocGroup: 'category',
       barMode: 'amount',
-      sortKey: 'weight',
-      sortDir: 'desc',
+      sortKey: _initialSort.key,
+      sortDir: _initialSort.dir,
       historyPts: [],
     };
 
@@ -1163,6 +1196,9 @@
         state.sortKey = key;
         state.sortDir = key === 'category' ? 'asc' : 'desc';
       }
+      try {
+        localStorage.setItem(SORT_STORE_KEY, JSON.stringify({ key: state.sortKey, dir: state.sortDir }));
+      } catch (_) {}
       updateSortUI();
       renderTable(computeRows());
     }
