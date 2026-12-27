@@ -150,11 +150,12 @@ def main() -> None:
         except Exception as exc:
             print(f"[warn] existing data.enc.json not decrypted: {exc}", file=sys.stderr)
 
-    # 為替・日経平均取得
+    # 為替・日経平均・S&P500取得
     base_fx = float(base.get("fxRate", 161.99))
     latest_fx = fetch_latest_price("JPY=X") or base_fx
     latest_nikkei = fetch_latest_price("^N225")
-    print(f"USD/JPY: {latest_fx:.2f} (base: {base_fx:.2f}) | Nikkei: {latest_nikkei}")
+    latest_sp500 = fetch_latest_price("^GSPC")
+    print(f"USD/JPY: {latest_fx:.2f} | Nikkei: {latest_nikkei} | S&P500: {latest_sp500}")
 
     # 連動指数のキャッシュ
     proxy_cache: dict[str, float | None] = {}
@@ -211,6 +212,8 @@ def main() -> None:
     entry = {"label": label_day, "value": total_val_i, "cost": total_cost_i}
     if latest_nikkei is not None:
         entry["nikkei"] = round(latest_nikkei, 2)
+    if latest_sp500 is not None:
+        entry["sp500Jpy"] = round(latest_sp500 * latest_fx)
 
     # 同日の点があれば上書き、なければ追加
     if history and history[-1].get("label") == label_day:
