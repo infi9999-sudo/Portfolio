@@ -811,7 +811,22 @@
       $('dataBadge').textContent = state.data.isSample ? 'サンプル' : '実データ';
       $('updatedText').textContent = '最終更新: ' + (state.data.updatedAt || '-');
       $('kpiValue').textContent = fmtYen(d.totalVal);
-      $('kpiValueSub').textContent = state.category === 'ALL' ? '表示中: すべて' : `表示中: ${state.category}`;
+      const hist = (state.data && Array.isArray(state.data.history)) ? state.data.history : [];
+      const diffEl = $('kpiValueSub');
+      if (hist.length >= 2) {
+        const cur = hist[hist.length - 1];
+        const prev = hist[hist.length - 2];
+        const diff = Number(cur.value) - Number(prev.value);
+        const diffPct = Number(prev.value) > 0 ? (diff / Number(prev.value)) * 100 : 0;
+        const isDaily = /^\d{4}\/\d{2}\/\d{2}$/.test(String(prev.label || ''));
+        const lbl = isDaily ? '前日比' : '前回比';
+        const col = diff > 0 ? 'var(--success)' : diff < 0 ? 'var(--danger)' : 'var(--muted)';
+        diffEl.textContent = `${lbl} ${fmtSignedYen(diff)} (${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%)`;
+        diffEl.style.color = col;
+      } else {
+        diffEl.textContent = state.category === 'ALL' ? '表示中: すべて' : `表示中: ${state.category}`;
+        diffEl.style.color = 'var(--muted)';
+      }
       $('kpiCost').textContent = fmtYen(d.totalCost);
 
       const gColor = d.totalGain > 0 ? 'var(--success)' : d.totalGain < 0 ? 'var(--danger)' : 'var(--text)';
