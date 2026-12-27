@@ -617,21 +617,28 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>保有銘柄一覧</h2>
-        <span id="tableCount" class="hint">0件</span>
+        <div>
+          <h2>保有銘柄一覧</h2>
+          <span id="tableCount" class="hint">0件</span>
+        </div>
+        <div id="sortSeg" class="seg">
+          <button data-sort="category">分類</button>
+          <button data-sort="weight" class="active">比率 ▼</button>
+          <button data-sort="gain">損益</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>銘柄</th>
-              <th>分類</th>
+              <th data-sort-col="category" style="cursor:pointer;">分類</th>
               <th class="right">数量</th>
               <th class="right">取得単価</th>
               <th class="right">現在値</th>
               <th class="right">評価額(円)</th>
-              <th class="right">損益(円)</th>
-              <th class="right">比率</th>
+              <th class="right" data-sort-col="gain" style="cursor:pointer;">損益(円)</th>
+              <th class="right" data-sort-col="weight" style="cursor:pointer;">比率</th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
@@ -665,6 +672,8 @@
       showCost: true,
       allocGroup: 'category',
       barMode: 'amount',
+      sortKey: 'weight',
+      sortDir: 'desc',
       historyPts: [],
     };
 
@@ -1005,9 +1014,47 @@
       }).join('');
     }
 
+    const CATEGORY_ORDER = { '日本株': 0, '米国株': 1, '投資信託': 2, '現金': 3 };
+
+    function updateSortUI() {
+      const labels = { category: '分類', weight: '比率', gain: '損益' };
+      const arrow = state.sortDir === 'desc' ? ' ▼' : ' ▲';
+      $('sortSeg').querySelectorAll('button').forEach((btn) => {
+        const k = btn.dataset.sort;
+        const active = k === state.sortKey;
+        btn.classList.toggle('active', active);
+        btn.textContent = labels[k] + (active ? arrow : '');
+      });
+    }
+
+    function setSort(key) {
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = key === 'category' ? 'asc' : 'desc';
+      }
+      updateSortUI();
+      renderTable(computeRows());
+    }
+
     function renderTable(d) {
-      $('tableCount').textContent = `${d.rows.length}件`;
-      $('tbody').innerHTML = d.rows.map((r) => {
+      const rows = d.rows.slice();
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      rows.sort((a, b) => {
+        if (state.sortKey === 'category') {
+          const oa = CATEGORY_ORDER[a.category] ?? 99;
+          const ob = CATEGORY_ORDER[b.category] ?? 99;
+          if (oa !== ob) return (oa - ob) * dir;
+          return b.val - a.val;
+        }
+        if (state.sortKey === 'gain') {
+          return (a.gain - b.gain) * dir;
+        }
+        return (a.weight - b.weight) * dir;
+      });
+      $('tableCount').textContent = `${rows.length}件`;
+      $('tbody').innerHTML = rows.map((r) => {
         const col = r.gain > 0 ? 'var(--success)' : r.gain < 0 ? 'var(--danger)' : 'var(--muted)';
         return `
           <tr>
@@ -1123,6 +1170,14 @@
           renderBars(computeRows());
         });
       });
+
+      $('sortSeg').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => setSort(btn.dataset.sort));
+      });
+      document.querySelectorAll('th[data-sort-col]').forEach((th) => {
+        th.addEventListener('click', () => setSort(th.dataset.sortCol));
+      });
+      updateSortUI();
 
       // Line tooltip (mouse & touch)
       const canvas = $('lineCanvas');
