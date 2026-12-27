@@ -1,0 +1,18 @@
+{
+  "name": "ポートフォリオ",
+  "short_name": "ポートフォリオ",
+  "description": "日本株・米国株・投資信託の合計チャート＆構成比ダッシュボード",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

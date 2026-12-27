@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ポートフォリオ" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>ポートフォリオ</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-subtle: #111c32;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-text: #0f172a;
+      --success: #34d399;
+      --danger: #f87171;
+      --c1: #38bdf8;
+      --c2: #34d399;
+      --c3: #fbbf24;
+      --c4: #a78bfa;
+      --c5: #f472b6;
+      --c6: #22d3ee;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-text: #ffffff;
+      --success: #059669;
+      --danger: #dc2626;
+      --c1: #0284c7;
+      --c2: #059669;
+      --c3: #d97706;
+      --c4: #7c3aed;
+      --c5: #db2777;
+      --c6: #0891b2;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Lock Screen */
+    .lock-wrap {
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .lock-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .lock-card h1 {
+      font-size: 20px;
+      margin: 0 0 6px;
+    }
+    .lock-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 20px;
+    }
+    .lock-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+      letter-spacing: 0.16em;
+      outline: none;
+    }
+    .lock-input:focus { border-color: var(--primary); }
+    .lock-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-text);
+      cursor: pointer;
+    }
+    .lock-btn:active { transform: scale(0.99); }
+    .lock-remember {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .lock-error {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--danger);
+      min-height: 18px;
+    }
+    .lock-hint {
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border);
+    }
+
+    /* App Layout */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .title-row h1 {
+      font-size: 20px;
+      margin: 0;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.9; }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      max-width: 100%;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .fx-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .fx-box input {
+      width: 58px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      text-align: right;
+      outline: none;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    @media (min-width: 640px) {
+      .kpi-value { font-size: 22px; }
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 900px) {
+      .charts-grid { grid-template-columns: 2fr 1fr; }
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-head h2 {
+      font-size: 14px;
+      margin: 0;
+    }
+    .card-head .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      font-size: 11px;
+      padding: 4px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 240px;
+    }
+    .canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 120ms ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    /* Donut */
+    .donut-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      margin: 0 auto 10px;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 24px;
+    }
+    .donut-center .lbl { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .donut-center .val { font-size: 14px; font-weight: 700; }
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Gain Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 88px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    @media (min-width: 640px) {
+      .bar-row { grid-template-columns: 170px 1fr 100px; }
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 250ms ease;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 12px;
+    }
+    th {
+      text-align: left;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td { border-bottom: none; }
+    .right { text-align: right; }
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    footer {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Passcode Lock Screen -->
+  <div id="lockScreen" class="lock-wrap">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h1>ポートフォリオ</h1>
+      <p>パスワードを入力して開いてください</p>
+      <form id="unlockForm">
+        <input id="passInput" class="lock-input" type="password" inputmode="text" placeholder="パスワード" autocomplete="current-password" required />
+        <button class="lock-btn" type="submit">開く</button>
+      </form>
+      <label class="lock-remember">
+        <input id="rememberCheck" type="checkbox" checked />
+        <span>この端末では次回から省略</span>
+      </label>
+      <div id="lockError" class="lock-error"></div>
+      <div id="demoHint" class="lock-hint hidden">
+        暗号化データ（<code>data.enc.json</code>）を読み込めませんでした。<br />
+        GitHub Actions の初回実行が終わってから再読み込みしてください。
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="app" class="container hidden">
+    <header>
+      <div>
+        <div class="title-row">
+          <h1>ポートフォリオ</h1>
+          <span id="dataBadge" class="badge">サンプル</span>
+        </div>
+        <p id="updatedText" class="subtitle">最終更新: -</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeBtn" class="btn" type="button" title="テーマ切替">◐</button>
+        <button id="lockBtn" class="btn" type="button">ロック</button>
+      </div>
+    </header>
+
+    <div class="filter-row">
+      <div id="categoryPills" class="pills">
+        <button class="pill active" data-cat="ALL">すべて</button>
+        <button class="pill" data-cat="日本株">日本株</button>
+        <button class="pill" data-cat="米国株">米国株</button>
+        <button class="pill" data-cat="投資信託">投資信託</button>
+        <button class="pill" data-cat="現金">現金</button>
+      </div>
+      <label class="fx-box">
+        <span>USD/JPY</span>
+        <input id="fxInput" type="number" step="0.1" min="50" max="500" />
+      </label>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">総評価額（円換算）</div>
+        <div id="kpiValue" class="kpi-value tabular">¥0</div>
+        <div id="kpiValueSub" class="kpi-sub tabular">表示中: すべて</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">取得総額</div>
+        <div id="kpiCost" class="kpi-value tabular">¥0</div>
+        <div class="kpi-sub">円換算元本</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">含み損益</div>
+        <div id="kpiGain" class="kpi-value tabular">¥0</div>
+        <div id="kpiGainPct" class="kpi-sub tabular">0.00%</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">銘柄数・通貨</div>
+        <div id="kpiCount" class="kpi-value tabular">0銘柄</div>
+        <div id="kpiSplit" class="kpi-sub tabular">JPY 0% / USD 0%</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>合計資産推移（過去3年・参考試算）</h2>
+            <div class="hint">TOPIX / S&amp;P500 / 新興国ETF × 為替の月次推移で試算（タップで詳細）</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input id="costToggle" type="checkbox" checked />
+              <span>元本</span>
+            </label>
+            <div id="rangeSeg" class="seg">
+              <button data-range="3">3M</button>
+              <button data-range="6">6M</button>
+              <button data-range="12">1Y</button>
+              <button data-range="0" class="active">3Y</button>
+            </div>
+          </div>
+        </div>
+        <div id="lineWrap" class="canvas-wrap">
+          <canvas id="lineCanvas"></canvas>
+          <div id="lineTip" class="tooltip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>構成比</h2>
+          <div id="allocSeg" class="seg">
+            <button data-group="category" class="active">分類</button>
+            <button data-group="ticker">銘柄</button>
+            <button data-group="currency">通貨</button>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <svg id="donutSvg" viewBox="0 0 200 200" width="190" height="190"></svg>
+          <div class="donut-center">
+            <span id="donutLabel" class="lbl">合計</span>
+            <span id="donutValue" class="val tabular">¥0</span>
+          </div>
+        </div>
+        <div id="donutLegend" class="legend"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px;">
+      <div class="card-head">
+        <h2>銘柄別の含み損益</h2>
+        <div id="barSeg" class="seg">
+          <button data-mode="amount" class="active">金額</button>
+          <button data-mode="pct">%</button>
+        </div>
+      </div>
+      <div id="barList" class="bar-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>保有銘柄一覧</h2>
+        <span id="tableCount" class="hint">0件</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>銘柄</th>
+              <th>分類</th>
+              <th class="right">数量</th>
+              <th class="right">取得単価</th>
+              <th class="right">現在値</th>
+              <th class="right">評価額(円)</th>
+              <th class="right">損益(円)</th>
+              <th class="right">比率</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>ホーム画面に追加するとアプリ感覚で開けます。</span>
+      <span>※ 公開時は <code>data.js</code> の暗号化モードを推奨</span>
+    </footer>
+  </div>
+
+  <script>
+    // 公開用クリーン設定（生データは置かず、暗号化済み data.enc.json を読み込んで復号します）
+    window.PORTFOLIO_CONFIG = {
+      encrypted: null,
+      plainData: null
+    };
+  </script>
+  <script>
+    const PASS_STORE_KEY = 'pf_saved_pass_v1';
+    const THEME_STORE_KEY = 'pf_theme_v1';
+
+    const state = {
+      data: null,
+      fxRate: 152.5,
+      externalEncrypted: null,
+      category: 'ALL',
+      rangeMonths: 0,
+      showCost: true,
+      allocGroup: 'category',
+      barMode: 'amount',
+      historyPts: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function cssVar(name, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+    }
+
+    function palette() {
+      return [
+        cssVar('--c1', '#38bdf8'),
+        cssVar('--c2', '#34d399'),
+        cssVar('--c3', '#fbbf24'),
+        cssVar('--c4', '#a78bfa'),
+        cssVar('--c5', '#f472b6'),
+        cssVar('--c6', '#22d3ee'),
+        '#94a3b8',
+      ];
+    }
+
+    function fmtYen(n) { return '¥' + Math.round(n).toLocaleString('ja-JP'); }
+    function fmtSignedYen(n) {
+      const r = Math.round(n);
+      return (r > 0 ? '+' : '') + '¥' + r.toLocaleString('ja-JP');
+    }
+    function fmtPrice(n, cur) {
+      if (cur === 'USD') return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return '¥' + Number(n).toLocaleString('ja-JP', { maximumFractionDigits: 2 });
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // --- Crypto (AES-GCM + PBKDF2) ---
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function decryptData(enc, password) {
+      const salt = b64ToBytes(enc.salt);
+      const iv = b64ToBytes(enc.iv);
+      const cipher = b64ToBytes(enc.cipher);
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: enc.iterations || 120000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    async function loadExternalEncrypted() {
+      if (location.protocol === 'file:') return null;
+      try {
+        const res = await fetch('./data.enc.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (json && json.salt && json.iv && json.cipher) return json;
+      } catch (_) {}
+      return null;
+    }
+
+    async function tryUnlock(rawPassword, save) {
+      const password = String(rawPassword || '')
+        .trim()
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      const cfg = window.PORTFOLIO_CONFIG;
+      const enc = state.externalEncrypted || (cfg && cfg.encrypted) || null;
+      let data = null;
+
+      if (enc) {
+        try {
+          data = await decryptData(enc, password);
+        } catch (_) {
+          throw new Error('wrong_pass');
+        }
+      } else {
+        if (!cfg) {
+          throw new Error('data_missing');
+        }
+        if (password !== String(cfg.demoPasscode || '1234')) {
+          throw new Error('wrong_pass');
+        }
+        data = cfg.plainData;
+      }
+
+      if (!data || !Array.isArray(data.holdings)) {
+        throw new Error('data_missing');
+      }
+
+      if (save) {
+        try { localStorage.setItem(PASS_STORE_KEY, password); } catch (_) {}
+      }
+      state.data = data;
+      state.fxRate = Number(data.fxRate) > 0 ? Number(data.fxRate) : 152.5;
+      $('fxInput').value = state.fxRate;
+      $('lockScreen').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      renderAll();
+    }
+
+    // --- Calculations ---
+    function computeRows() {
+      const all = (state.data && state.data.holdings) || [];
+      const filtered = state.category === 'ALL' ? all : all.filter((h) => h.category === state.category);
+      const rows = filtered.map((h) => {
+        const mult = h.currency === 'USD' ? state.fxRate : 1;
+        const val = h.qty * h.price * mult;
+        const cost = h.costCurrency === 'JPY' ? h.qty * h.cost : h.qty * h.cost * mult;
+        const gain = val - cost;
+        const pct = cost > 0 ? (gain / cost) * 100 : 0;
+        return { ...h, val, cost, gain, pct };
+      }).sort((a, b) => b.val - a.val);
+
+      const totalVal = rows.reduce((s, r) => s + r.val, 0);
+      const totalCost = rows.reduce((s, r) => s + r.cost, 0);
+      rows.forEach((r) => { r.weight = totalVal > 0 ? (r.val / totalVal) * 100 : 0; });
+      return { rows, totalVal, totalCost, totalGain: totalVal - totalCost };
+    }
+
+    function renderKPIs(d) {
+      $('dataBadge').textContent = state.data.isSample ? 'サンプル' : '実データ';
+      $('updatedText').textContent = '最終更新: ' + (state.data.updatedAt || '-');
+      $('kpiValue').textContent = fmtYen(d.totalVal);
+      $('kpiValueSub').textContent = state.category === 'ALL' ? '表示中: すべて' : `表示中: ${state.category}`;
+      $('kpiCost').textContent = fmtYen(d.totalCost);
+
+      const gColor = d.totalGain > 0 ? 'var(--success)' : d.totalGain < 0 ? 'var(--danger)' : 'var(--text)';
+      const gPct = d.totalCost > 0 ? (d.totalGain / d.totalCost) * 100 : 0;
+      $('kpiGain').textContent = fmtSignedYen(d.totalGain);
+      $('kpiGain').style.color = gColor;
+      $('kpiGainPct').textContent = `${gPct > 0 ? '+' : ''}${gPct.toFixed(2)}%`;
+      $('kpiGainPct').style.color = gColor;
+
+      $('kpiCount').textContent = `${d.rows.length}銘柄`;
+      const jpy = d.rows.filter((r) => r.currency === 'JPY').reduce((s, r) => s + r.val, 0);
+      const usd = d.rows.filter((r) => r.currency === 'USD').reduce((s, r) => s + r.val, 0);
+      const jp = d.totalVal > 0 ? (jpy / d.totalVal) * 100 : 0;
+      const up = d.totalVal > 0 ? (usd / d.totalVal) * 100 : 0;
+      $('kpiSplit').textContent = `JPY ${jp.toFixed(0)}% / USD ${up.toFixed(0)}%`;
+    }
+
+    function drawLine(d) {
+      const wrap = $('lineWrap');
+      const canvas = $('lineCanvas');
+      const w = Math.max(240, wrap.clientWidth);
+      const h = Math.max(180, wrap.clientHeight);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      let series = ((state.data && state.data.history) || []).slice();
+      if (state.rangeMonths > 0 && series.length > state.rangeMonths) {
+        series = series.slice(-state.rangeMonths);
+      }
+      if (!series.length) {
+        ctx.fillStyle = cssVar('--muted', '#94a3b8');
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('推移データがありません', w / 2, h / 2);
+        return;
+      }
+
+      // If filtering a single category, show ratio-scaled line or full portfolio note
+      const pad = { top: 16, right: 14, bottom: 26, left: 56 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const vals = series.flatMap((s) => state.showCost ? [s.value, s.cost] : [s.value]);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV *= 0.9; maxV *= 1.1; }
+      const margin = (maxV - minV) * 0.14;
+      minV = Math.max(0, minV - margin);
+      maxV += margin;
+
+      const xAt = (i) => pad.left + (series.length === 1 ? cw / 2 : (i / (series.length - 1)) * cw);
+      const yAt = (v) => pad.top + ch - ((v - minV) / (maxV - minV)) * ch;
+
+      const border = cssVar('--border', '#334155');
+      const muted = cssVar('--muted', '#94a3b8');
+      const primary = cssVar('--c1', '#38bdf8');
+      const costCol = cssVar('--c3', '#fbbf24');
+
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = muted;
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const v = minV + ((maxV - minV) * i) / 4;
+        const y = yAt(v);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        const label = v >= 1000000 ? `${(v / 1000000).toFixed(1)}M` : `${Math.round(v / 10000)}万`;
+        ctx.fillText('¥' + label, pad.left - 8, y);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const step = series.length > 20 ? 6 : series.length > 8 ? 2 : 1;
+      series.forEach((s, i) => {
+        if (i % step === 0 || i === series.length - 1) {
+          ctx.fillText(String(s.label).replace(/^20/, ''), xAt(i), h - pad.bottom + 8);
+        }
+      });
+
+      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+      grad.addColorStop(0, primary + '38');
+      grad.addColorStop(1, primary + '00');
+      ctx.beginPath();
+      series.forEach((s, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(s.value)) : ctx.lineTo(xAt(i), yAt(s.value))));
+      ctx.lineTo(xAt(series.length - 1), pad.top + ch);
+      ctx.lineTo(xAt(0), pad.top + ch);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      if (state.showCost) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = costCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        series.forEach((s, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(s.cost)) : ctx.lineTo(xAt(i), yAt(s.cost))));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      series.forEach((s, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(s.value)) : ctx.lineTo(xAt(i), yAt(s.value))));
+      ctx.stroke();
+
+      state.historyPts = series.map((s, i) => ({ x: xAt(i), y: yAt(s.value), ...s }));
+      state.historyPts.forEach((p, idx) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, idx === state.historyPts.length - 1 ? 4.5 : 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = primary;
+        ctx.fill();
+        ctx.strokeStyle = cssVar('--card', '#1e293b');
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
+
+    function renderDonut(d) {
+      const svg = $('donutSvg');
+      const legend = $('donutLegend');
+      const cols = palette();
+      const map = new Map();
+      d.rows.forEach((r) => {
+        const key = state.allocGroup === 'category' ? (r.category || '未分類') : state.allocGroup === 'ticker' ? r.name : r.currency;
+        map.set(key, (map.get(key) || 0) + r.val);
+      });
+      const items = [...map.entries()]
+        .map(([label, val]) => ({ label, val, pct: d.totalVal > 0 ? (val / d.totalVal) * 100 : 0 }))
+        .sort((a, b) => b.val - a.val);
+
+      const cx = 100, cy = 100, r = 74, sw = 24, circ = 2 * Math.PI * r;
+      let offset = 0;
+      svg.innerHTML = d.totalVal <= 0
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${sw}" />`
+        : items.map((it, i) => {
+            const len = (it.val / d.totalVal) * circ;
+            const el = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${cols[i % cols.length]}" stroke-width="${sw}"
+              stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"
+              data-label="${esc(it.label)}" data-pct="${it.pct.toFixed(1)}" style="cursor:pointer;" />`;
+            offset += len;
+            return el;
+          }).join('');
+
+      $('donutLabel').textContent = '合計';
+      $('donutValue').textContent = fmtYen(d.totalVal);
+
+      svg.querySelectorAll('circle[data-label]').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          $('donutLabel').textContent = el.dataset.label;
+          $('donutValue').textContent = el.dataset.pct + '%';
+        });
+        el.addEventListener('mouseleave', () => {
+          $('donutLabel').textContent = '合計';
+          $('donutValue').textContent = fmtYen(d.totalVal);
+        });
+      });
+
+      legend.innerHTML = items.map((it, i) => `
+        <div class="legend-row">
+          <div class="legend-left">
+            <span class="dot" style="background:${cols[i % cols.length]}"></span>
+            <span class="truncate">${esc(it.label)}</span>
+          </div>
+          <div class="tabular" style="flex-shrink:0;">
+            <strong>${it.pct.toFixed(1)}%</strong>
+            <span style="color:var(--muted);margin-left:6px;">${fmtYen(it.val)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBars(d) {
+      const list = $('barList');
+      const rows = d.rows.slice().sort((a, b) => state.barMode === 'amount' ? b.gain - a.gain : b.pct - a.pct);
+      if (!rows.length) { list.innerHTML = '<div class="hint">銘柄がありません</div>'; return; }
+      const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(state.barMode === 'amount' ? r.gain : r.pct)));
+      list.innerHTML = rows.map((r) => {
+        const v = state.barMode === 'amount' ? r.gain : r.pct;
+        const w = Math.min(100, (Math.abs(v) / maxAbs) * 100);
+        const col = v > 0 ? 'var(--success)' : v < 0 ? 'var(--danger)' : 'var(--muted)';
+        const lbl = state.barMode === 'amount' ? fmtSignedYen(r.gain) : `${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%`;
+        return `
+          <div class="bar-row">
+            <div class="truncate">${esc(r.name)}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col};"></div></div>
+            <div class="right tabular" style="color:${col};font-weight:600;">${lbl}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(d) {
+      $('tableCount').textContent = `${d.rows.length}件`;
+      $('tbody').innerHTML = d.rows.map((r) => {
+        const col = r.gain > 0 ? 'var(--success)' : r.gain < 0 ? 'var(--danger)' : 'var(--muted)';
+        return `
+          <tr>
+            <td><strong>${esc(r.name)}</strong><div style="color:var(--muted);font-size:11px;">${esc(r.code)}</div></td>
+            <td><span class="tag">${esc(r.category || '未分類')}</span></td>
+            <td class="right tabular">${Number(r.qty).toLocaleString('ja-JP')}</td>
+            <td class="right tabular">${fmtPrice(r.cost, r.costCurrency || r.currency)}</td>
+            <td class="right tabular">${fmtPrice(r.price, r.currency)}</td>
+            <td class="right tabular"><strong>${fmtYen(r.val)}</strong></td>
+            <td class="right tabular" style="color:${col};font-weight:600;">${fmtSignedYen(r.gain)}<div style="font-weight:400;font-size:11px;">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%</div></td>
+            <td class="right tabular">${r.weight.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const d = computeRows();
+      renderKPIs(d);
+      drawLine(d);
+      renderDonut(d);
+      renderBars(d);
+      renderTable(d);
+    }
+
+    // --- Theme ---
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === 'light' ? '#f8fafc' : '#0f172a';
+      try { localStorage.setItem(THEME_STORE_KEY, theme); } catch (_) {}
+      if (state.data) drawLine(computeRows());
+    }
+
+    // --- Init ---
+    async function init() {
+      const savedTheme = (() => { try { return localStorage.getItem(THEME_STORE_KEY); } catch (_) { return null; } })();
+      if (savedTheme) applyTheme(savedTheme);
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) applyTheme('light');
+
+      state.externalEncrypted = await loadExternalEncrypted();
+      const cfg = window.PORTFOLIO_CONFIG || {};
+      if (!state.externalEncrypted && !cfg.encrypted) $('demoHint').classList.remove('hidden');
+
+      $('unlockForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('lockError').textContent = '';
+        try {
+          await tryUnlock($('passInput').value, $('rememberCheck').checked);
+          $('passInput').value = '';
+        } catch (err) {
+          if (err && err.message === 'data_missing') {
+            $('lockError').textContent = 'data.js が読み込めませんでした。同じフォルダに置いて開いてください。';
+          } else if (err && err.message === 'wrong_pass') {
+            $('lockError').textContent = 'パスワードが違います（仮パスワード: 1234）';
+          } else {
+            $('lockError').textContent = '表示エラーが発生しました: ' + (err && err.message ? err.message : '不明なエラー');
+          }
+        }
+      });
+
+      $('lockBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(PASS_STORE_KEY); } catch (_) {}
+        state.data = null;
+        $('app').classList.add('hidden');
+        $('lockScreen').classList.remove('hidden');
+      });
+
+      $('themeBtn').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+        applyTheme(cur === 'light' ? 'dark' : 'light');
+      });
+
+      $('categoryPills').querySelectorAll('.pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('categoryPills').querySelectorAll('.pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.category = btn.dataset.cat;
+          renderAll();
+        });
+      });
+
+      $('fxInput').addEventListener('input', () => {
+        const v = Number($('fxInput').value);
+        if (v > 0) { state.fxRate = v; renderAll(); }
+      });
+
+      $('costToggle').addEventListener('change', (e) => { state.showCost = e.target.checked; drawLine(computeRows()); });
+
+      $('rangeSeg').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('rangeSeg').querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.rangeMonths = Number(btn.dataset.range);
+          drawLine(computeRows());
+        });
+      });
+
+      $('allocSeg').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('allocSeg').querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.allocGroup = btn.dataset.group;
+          renderDonut(computeRows());
+        });
+      });
+
+      $('barSeg').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('barSeg').querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.barMode = btn.dataset.mode;
+          renderBars(computeRows());
+        });
+      });
+
+      // Line tooltip (mouse & touch)
+      const canvas = $('lineCanvas');
+      const tip = $('lineTip');
+      const showTip = (clientX) => {
+        if (!state.historyPts.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = clientX - rect.left;
+        let best = state.historyPts[0];
+        let bestD = Math.abs(mx - best.x);
+        for (const p of state.historyPts) {
+          const dist = Math.abs(mx - p.x);
+          if (dist < bestD) { bestD = dist; best = p; }
+        }
+        const g = best.value - best.cost;
+        const gCol = g >= 0 ? 'var(--success)' : 'var(--danger)';
+        tip.innerHTML = `
+          <div><strong>${esc(best.label)}</strong></div>
+          <div class="tabular">評価額: ${fmtYen(best.value)}</div>
+          <div class="tabular" style="color:var(--muted);">元本: ${fmtYen(best.cost)}</div>
+          <div class="tabular" style="color:${gCol};">損益: ${fmtSignedYen(g)}</div>
+        `;
+        tip.style.opacity = '1';
+        const wrapW = $('lineWrap').clientWidth;
+        const tipW = tip.offsetWidth || 140;
+        tip.style.left = Math.min(wrapW - tipW - 6, Math.max(6, best.x - tipW / 2)) + 'px';
+        tip.style.top = Math.max(6, best.y - 78) + 'px';
+      };
+      canvas.addEventListener('mousemove', (e) => showTip(e.clientX));
+      canvas.addEventListener('touchstart', (e) => { if (e.touches[0]) showTip(e.touches[0].clientX); }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => { if (e.touches[0]) showTip(e.touches[0].clientX); }, { passive: true });
+      canvas.addEventListener('mouseleave', () => { tip.style.opacity = '0'; });
+
+      window.addEventListener('resize', () => { if (state.data) drawLine(computeRows()); });
+
+      // Auto unlock if remembered
+      const savedPass = (() => { try { return localStorage.getItem(PASS_STORE_KEY); } catch (_) { return null; } })();
+      if (savedPass) {
+        tryUnlock(savedPass, false).catch(() => {
+          try { localStorage.removeItem(PASS_STORE_KEY); } catch (_) {}
+        });
+      }
+
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
