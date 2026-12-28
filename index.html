@@ -655,12 +655,12 @@
           <thead>
             <tr>
               <th>銘柄</th>
+              <th class="right">現在値</th>
+              <th class="right" data-sort-col="dayDiff" style="cursor:pointer;">前日比</th>
+              <th class="right" data-sort-col="gain" style="cursor:pointer;">損益(円)</th>
               <th class="right">数量</th>
               <th class="right">取得単価</th>
-              <th class="right">現在値</th>
               <th class="right">評価額(円)</th>
-              <th class="right" data-sort-col="gain" style="cursor:pointer;">損益(円)</th>
-              <th class="right" data-sort-col="dayDiff" style="cursor:pointer;">前日比</th>
               <th class="right" data-sort-col="category" style="cursor:pointer;">分類</th>
             </tr>
           </thead>
@@ -1242,12 +1242,12 @@
         return `
           <tr>
             <td><strong>${esc(r.name)}</strong><div style="color:var(--muted);font-size:11px;">${esc(r.code)}</div></td>
+            <td class="right tabular">${fmtPrice(r.price, r.currency)}</td>
+            <td class="right tabular" style="color:${dCol};font-weight:600;">${dayCell}</td>
+            <td class="right tabular" style="color:${col};font-weight:600;">${fmtSignedYen(r.gain)}<div style="font-weight:400;font-size:11px;">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%</div></td>
             <td class="right tabular">${Number(r.qty).toLocaleString('ja-JP')}</td>
             <td class="right tabular">${fmtPrice(r.cost, r.costCurrency || r.currency)}</td>
-            <td class="right tabular">${fmtPrice(r.price, r.currency)}</td>
             <td class="right tabular"><strong>${fmtYen(r.val)}</strong></td>
-            <td class="right tabular" style="color:${col};font-weight:600;">${fmtSignedYen(r.gain)}<div style="font-weight:400;font-size:11px;">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%</div></td>
-            <td class="right tabular" style="color:${dCol};font-weight:600;">${dayCell}</td>
             <td class="right"><span class="tag">${esc(r.category || '未分類')}</span></td>
           </tr>
         `;
