@@ -66,9 +66,10 @@ SEED_HISTORY = [
 ]
 
 
-def fetch_latest_price(symbol: str) -> float | None:
+def fetch_quote(symbol: str) -> tuple[float | None, float | None]:
+    """(最新価格, 前営業日終値) を返す"""
     encoded = urllib.parse.quote(symbol, safe="")
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range=5d&interval=1d"
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range=10d&interval=1d"
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "Mozilla/5.0 (compatible; PortfolioUpdater/1.0)"},
@@ -78,15 +79,27 @@ def fetch_latest_price(symbol: str) -> float | None:
             data = json.loads(resp.read().decode("utf-8"))
         result = data["chart"]["result"][0]
         meta = result.get("meta", {})
-        if meta.get("regularMarketPrice") is not None:
-            return float(meta["regularMarketPrice"])
         closes = result["indicators"]["quote"][0].get("close", [])
-        valid = [c for c in closes if c is not None]
-        if valid:
-            return float(valid[-1])
+        valid = [float(c) for c in closes if c is not None]
+
+        latest = float(meta["regularMarketPrice"]) if meta.get("regularMarketPrice") is not None else (valid[-1] if valid else None)
+        prev = None
+        if meta.get("previousClose") is not None:
+            prev = float(meta["previousClose"])
+        elif len(valid) >= 2:
+            # 場中で valid[-1] が当日価格のときは valid[-2] を前日終値とする
+            prev = valid[-2]
+        elif valid:
+            prev = valid[-1]
+        return latest, prev
     except Exception as exc:
         print(f"[warn] failed to fetch {symbol}: {exc}", file=sys.stderr)
-    return None
+    return None, None
+
+
+def fetch_latest_price(symbol: str) -> float | None:
+    latest, _ = fetch_quote(symbol)
+    return latest
 
 
 def derive_key(password: str, salt: bytes, iterations: int = ITERATIONS) -> bytes:
@@ -152,13 +165,15 @@ def main() -> None:
 
     # 為替・日経平均・S&P500取得
     base_fx = float(base.get("fxRate", 161.99))
-    latest_fx = fetch_latest_price("JPY=X") or base_fx
+    fetched_fx, prev_fx = fetch_quote("JPY=X")
+    latest_fx = fetched_fx or base_fx
+    prev_fx = prev_fx or latest_fx
     latest_nikkei = fetch_latest_price("^N225")
     latest_sp500 = fetch_latest_price("^GSPC")
-    print(f"USD/JPY: {latest_fx:.2f} | Nikkei: {latest_nikkei} | S&P500: {latest_sp500}")
+    print(f"USD/JPY: {latest_fx:.2f} (prev: {prev_fx:.2f}) | Nikkei: {latest_nikkei} | S&P500: {latest_sp500}")
 
-    # 連動指数のキャッシュ
-    proxy_cache: dict[str, float | None] = {}
+    # 連動指数のキャッシュ (latest, prev)
+    proxy_cache: dict[str, tuple[float | None, float | None]] = {}
 
     holdings_out = []
     total_val = 0.0
@@ -168,25 +183,47 @@ def main() -> None:
         h = dict(item)
         sym = h.get("symbol")
         proxy = h.get("proxy")
+        prev_price = float(h["price"])
+        is_usd = h.get("currency") == "USD"
+        prev_fx_used = prev_fx if is_usd else 1.0
+        cur_fx_used = latest_fx if is_usd else 1.0
 
         if sym:
-            p = fetch_latest_price(sym)
-            if p is not None:
-                h["price"] = round(p, 2)
+            p_now, p_prev = fetch_quote(sym)
+            if p_now is not None:
+                h["price"] = round(p_now, 2)
+            if p_prev is not None:
+                prev_price = round(p_prev, 2)
         elif proxy:
             psym = proxy["symbol"]
             if psym not in proxy_cache:
-                proxy_cache[psym] = fetch_latest_price(psym)
-            p_now = proxy_cache[psym]
+                proxy_cache[psym] = fetch_quote(psym)
+            p_now, p_prev = proxy_cache[psym]
             p_base = float(proxy.get("baseClose", 0))
             if p_now is not None and p_base > 0:
                 ratio = p_now / p_base
                 if proxy.get("currency") == "USD":
                     ratio *= latest_fx / base_fx
                 h["price"] = round(float(item["price"]) * ratio)
+                if p_prev is not None:
+                    prev_ratio = p_prev / p_base
+                    if proxy.get("currency") == "USD":
+                        prev_ratio *= prev_fx / base_fx
+                    prev_price = round(float(item["price"]) * prev_ratio)
+                else:
+                    prev_price = h["price"]
+        else:
+            # 現金など
+            prev_price = float(h["price"])
 
-        mult = latest_fx if h.get("currency") == "USD" else 1.0
+        mult = cur_fx_used
         val = float(h["qty"]) * float(h["price"]) * mult
+        prev_val = float(h["qty"]) * prev_price * prev_fx_used
+        day_diff = round(val - prev_val)
+        day_pct = round(((val - prev_val) / prev_val) * 100, 2) if prev_val > 0 else 0.0
+        h["dayDiff"] = day_diff
+        h["dayPct"] = day_pct
+
         cost = (
             float(h["qty"]) * float(h["cost"])
             if h.get("costCurrency") == "JPY"
