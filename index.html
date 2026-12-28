@@ -645,7 +645,7 @@
           <span id="tableCount" class="hint">0件</span>
         </div>
         <div id="sortSeg" class="seg">
-          <button data-sort="weight" class="active">比率 ▼</button>
+          <button data-sort="dayDiff" class="active">前日比 ▼</button>
           <button data-sort="gain">損益</button>
           <button data-sort="category">分類</button>
         </div>
@@ -660,7 +660,7 @@
               <th class="right">現在値</th>
               <th class="right">評価額(円)</th>
               <th class="right" data-sort-col="gain" style="cursor:pointer;">損益(円)</th>
-              <th class="right" data-sort-col="weight" style="cursor:pointer;">比率</th>
+              <th class="right" data-sort-col="dayDiff" style="cursor:pointer;">前日比</th>
               <th class="right" data-sort-col="category" style="cursor:pointer;">分類</th>
             </tr>
           </thead>
@@ -703,12 +703,12 @@
         const raw = localStorage.getItem(SORT_STORE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (['weight', 'gain', 'category'].includes(parsed.key) && ['asc', 'desc'].includes(parsed.dir)) {
+          if (['dayDiff', 'gain', 'category'].includes(parsed.key) && ['asc', 'desc'].includes(parsed.dir)) {
             return parsed;
           }
         }
       } catch (_) {}
-      return { key: 'weight', dir: 'desc' };
+      return { key: 'dayDiff', dir: 'desc' };
     }
 
     const _initialSort = loadSavedSort();
@@ -1188,7 +1188,7 @@
     const CATEGORY_ORDER = { '日本株': 0, '米国株': 1, '投資信託': 2, '現金': 3 };
 
     function updateSortUI() {
-      const labels = { category: '分類', weight: '比率', gain: '損益' };
+      const labels = { category: '分類', dayDiff: '前日比', gain: '損益' };
       const arrow = state.sortDir === 'desc' ? ' ▼' : ' ▲';
       $('sortSeg').querySelectorAll('button').forEach((btn) => {
         const k = btn.dataset.sort;
@@ -1225,11 +1225,20 @@
         if (state.sortKey === 'gain') {
           return (a.gain - b.gain) * dir;
         }
-        return (a.weight - b.weight) * dir;
+        const da = typeof a.dayDiff === 'number' ? a.dayDiff : 0;
+        const db = typeof b.dayDiff === 'number' ? b.dayDiff : 0;
+        if (da !== db) return (da - db) * dir;
+        return b.val - a.val;
       });
       $('tableCount').textContent = `${rows.length}件`;
       $('tbody').innerHTML = rows.map((r) => {
         const col = r.gain > 0 ? 'var(--success)' : r.gain < 0 ? 'var(--danger)' : 'var(--muted)';
+        const hasDay = typeof r.dayDiff === 'number';
+        const dCol = hasDay ? (r.dayDiff > 0 ? 'var(--success)' : r.dayDiff < 0 ? 'var(--danger)' : 'var(--muted)') : 'var(--muted)';
+        const dPct = hasDay && typeof r.dayPct === 'number' ? `${r.dayPct > 0 ? '+' : ''}${r.dayPct.toFixed(2)}%` : '';
+        const dayCell = hasDay
+          ? `${fmtSignedYen(r.dayDiff)}<div style="font-weight:400;font-size:11px;">${dPct}</div>`
+          : '-';
         return `
           <tr>
             <td><strong>${esc(r.name)}</strong><div style="color:var(--muted);font-size:11px;">${esc(r.code)}</div></td>
@@ -1238,7 +1247,7 @@
             <td class="right tabular">${fmtPrice(r.price, r.currency)}</td>
             <td class="right tabular"><strong>${fmtYen(r.val)}</strong></td>
             <td class="right tabular" style="color:${col};font-weight:600;">${fmtSignedYen(r.gain)}<div style="font-weight:400;font-size:11px;">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%</div></td>
-            <td class="right tabular">${r.weight.toFixed(1)}%</td>
+            <td class="right tabular" style="color:${dCol};font-weight:600;">${dayCell}</td>
             <td class="right"><span class="tag">${esc(r.category || '未分類')}</span></td>
           </tr>
         `;
