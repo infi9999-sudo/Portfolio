@@ -863,21 +863,32 @@
       $('dataBadge').textContent = state.data.isSample ? 'サンプル' : '実データ';
       $('updatedText').textContent = '最終更新: ' + (state.data.updatedAt || '-');
       $('kpiValue').textContent = fmtYen(d.totalVal);
-      const hist = (state.data && Array.isArray(state.data.history)) ? state.data.history : [];
+      const hasDayData = d.rows.some((r) => typeof r.dayDiff === 'number');
       const diffEl = $('kpiValueSub');
-      if (hist.length >= 2) {
-        const cur = hist[hist.length - 1];
-        const prev = hist[hist.length - 2];
-        const diff = Number(cur.value) - Number(prev.value);
-        const diffPct = Number(prev.value) > 0 ? (diff / Number(prev.value)) * 100 : 0;
-        const isDaily = /^\d{4}\/\d{2}\/\d{2}$/.test(String(prev.label || ''));
-        const lbl = isDaily ? '前日比' : '前回比';
-        const col = diff > 0 ? 'var(--success)' : diff < 0 ? 'var(--danger)' : 'var(--muted)';
-        diffEl.textContent = `${lbl} ${fmtSignedYen(diff)} (${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%)`;
+      if (hasDayData) {
+        // 個別銘柄の前日比を合算して、総評価額カードと1円単位で完全に一致させる
+        const daySum = d.rows.reduce((s, r) => s + (typeof r.dayDiff === 'number' ? r.dayDiff : 0), 0);
+        const prevTotal = d.totalVal - daySum;
+        const diffPct = prevTotal > 0 ? (daySum / prevTotal) * 100 : 0;
+        const col = daySum > 0 ? 'var(--success)' : daySum < 0 ? 'var(--danger)' : 'var(--muted)';
+        diffEl.textContent = `前日比 ${fmtSignedYen(daySum)} (${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%)`;
         diffEl.style.color = col;
       } else {
-        diffEl.textContent = state.category === 'ALL' ? '表示中: すべて' : `表示中: ${state.category}`;
-        diffEl.style.color = 'var(--muted)';
+        const hist = (state.data && Array.isArray(state.data.history)) ? state.data.history : [];
+        if (hist.length >= 2) {
+          const cur = hist[hist.length - 1];
+          const prev = hist[hist.length - 2];
+          const diff = Number(cur.value) - Number(prev.value);
+          const diffPct = Number(prev.value) > 0 ? (diff / Number(prev.value)) * 100 : 0;
+          const isDaily = /^\d{4}\/\d{2}\/\d{2}$/.test(String(prev.label || ''));
+          const lbl = isDaily ? '前日比' : '前回比';
+          const col = diff > 0 ? 'var(--success)' : diff < 0 ? 'var(--danger)' : 'var(--muted)';
+          diffEl.textContent = `${lbl} ${fmtSignedYen(diff)} (${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%)`;
+          diffEl.style.color = col;
+        } else {
+          diffEl.textContent = state.category === 'ALL' ? '表示中: すべて' : `表示中: ${state.category}`;
+          diffEl.style.color = 'var(--muted)';
+        }
       }
       $('kpiCost').textContent = fmtYen(d.totalCost);
 
