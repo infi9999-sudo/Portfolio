@@ -945,6 +945,21 @@
       return SP500_JPY_MONTHLY[ym] || null;
     }
 
+    function parseLabelMs(label) {
+      const m = String(label || '').match(/^(\d{4})\/(\d{1,2})(?:\/(\d{1,2}))?$/);
+      if (!m) return 0;
+      const y = Number(m[1]), mo = Number(m[2]), d = m[3] ? Number(m[3]) : null;
+      return d ? Date.UTC(y, mo - 1, d) : Date.UTC(y, mo, 0);
+    }
+
+    function formatAxisDate(ms, spanDays) {
+      const dt = new Date(ms);
+      const yy = String(dt.getUTCFullYear()).slice(-2);
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return spanDays <= 100 ? `${mm}/${dd}` : `${yy}/${mm}`;
+    }
+
     function drawLine(d) {
       const wrap = $('lineWrap');
       const canvas = $('lineCanvas');
@@ -957,9 +972,17 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      let series = ((state.data && state.data.history) || []).slice();
-      if (state.rangeMonths > 0 && series.length > state.rangeMonths) {
-        series = series.slice(-state.rangeMonths);
+      let series = ((state.data && state.data.history) || [])
+        .map((s) => ({ ...s, _t: parseLabelMs(s.label) }))
+        .filter((s) => s._t > 0)
+        .sort((a, b) => a._t - b._t);
+
+      if (state.rangeMonths > 0 && series.length > 1) {
+        const latestDt = new Date(series[series.length - 1]._t);
+        latestDt.setUTCMonth(latestDt.getUTCMonth() - state.rangeMonths);
+        const cutoff = latestDt.getTime();
+        const filtered = series.filter((s) => s._t >= cutoff);
+        if (filtered.length >= 2) series = filtered;
       }
       if (!series.length) {
         ctx.fillStyle = cssVar('--muted', '#94a3b8');
@@ -989,7 +1012,7 @@
           })
         : [];
 
-      const pad = { top: 16, right: 14, bottom: 26, left: 56 };
+      const pad = { top: 16, right: 16, bottom: 26, left: 56 };
       const cw = w - pad.left - pad.right;
       const ch = h - pad.top - pad.bottom;
 
@@ -1006,7 +1029,10 @@
       minV = Math.max(0, minV - margin);
       maxV += margin;
 
-      const xAt = (i) => pad.left + (series.length === 1 ? cw / 2 : (i / (series.length - 1)) * cw);
+      const minT = series[0]._t;
+      const maxT = series[series.length - 1]._t;
+      const spanDays = (maxT - minT) / 86400000;
+      const xAt = (i) => pad.left + (maxT === minT ? cw / 2 : ((series[i]._t - minT) / (maxT - minT)) * cw);
       const yAt = (v) => pad.top + ch - ((v - minV) / (maxV - minV)) * ch;
 
       const border = cssVar('--border', '#334155');
@@ -1032,14 +1058,19 @@
         ctx.fillText('¥' + label, pad.left - 8, y);
       }
 
+      // 時間軸に比例したX軸ラベル
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      const step = series.length > 20 ? 6 : series.length > 8 ? 2 : 1;
-      series.forEach((s, i) => {
-        if (i % step === 0 || i === series.length - 1) {
-          ctx.fillText(String(s.label).replace(/^20/, ''), xAt(i), h - pad.bottom + 8);
+      if (maxT === minT) {
+        ctx.fillText(formatAxisDate(minT, spanDays), pad.left + cw / 2, h - pad.bottom + 8);
+      } else {
+        const tickCount = w < 420 ? 4 : 6;
+        for (let k = 0; k <= tickCount; k++) {
+          const t = minT + ((maxT - minT) * k) / tickCount;
+          const x = pad.left + (cw * k) / tickCount;
+          ctx.fillText(formatAxisDate(t, spanDays), x, h - pad.bottom + 8);
         }
-      });
+      }
 
       const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
       grad.addColorStop(0, primary + '38');
@@ -1111,9 +1142,13 @@
         sp: spValues[i] || null,
         ...s
       }));
+      let lastDotX = -999;
       state.historyPts.forEach((p, idx) => {
+        const isLast = idx === state.historyPts.length - 1;
+        if (!isLast && idx > 0 && p.x - lastDotX < 8) return;
+        lastDotX = p.x;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, idx === state.historyPts.length - 1 ? 4.5 : 2.8, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, isLast ? 4.5 : 2.6, 0, Math.PI * 2);
         ctx.fillStyle = primary;
         ctx.fill();
         ctx.strokeStyle = cssVar('--card', '#1e293b');
